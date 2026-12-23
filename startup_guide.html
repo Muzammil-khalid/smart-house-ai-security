@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart House — Startup Guide</title>
+<style>
+  :root {
+    --bg-0: #08090c;
+    --ink-0: #f5f6f8;
+    --ink-1: rgba(245,246,248,0.62);
+    --ink-2: rgba(245,246,248,0.38);
+    --accent: #6d8dff;
+    --accent-ink: #eef1ff;
+    --rail-a: #34d399;      /* green — matches Rail A in the wiring diagram */
+    --rail-a-dim: rgba(52,211,153,0.14);
+    --rail-b: #fb5a5a;      /* red — matches Rail B in the wiring diagram */
+    --rail-b-dim: rgba(251,90,90,0.12);
+    --glass: rgba(255,255,255,0.055);
+    --glass-border: rgba(255,255,255,0.09);
+    --edge: rgba(255,255,255,0.14);
+    --mono: "SF Mono","Fira Code",ui-monospace,"Courier New",monospace;
+    --ease: cubic-bezier(0.16,1,0.3,1);
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1100px 550px at 8% -10%, rgba(109,141,255,0.09), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(52,211,153,0.05), transparent 55%),
+      var(--bg-0);
+    color: var(--ink-0);
+    font: 400 1rem/1.55 -apple-system,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    padding-bottom: 4rem;
+  }
+
+  header {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(13,15,20,0.78);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border-bottom: 1px solid var(--edge);
+  }
+  .header-inner {
+    max-width: 56rem; margin: 0 auto; padding: 1.1rem 1.5rem;
+  }
+  .brand { display:flex; align-items:center; gap:0.6rem; margin-bottom: 0.9rem; }
+  .brand__mark { font-size: 1.2rem; }
+  .brand__name { font-weight: 650; font-size: 1.05rem; letter-spacing: -0.01em; }
+  .brand__sub { font-size: 0.8rem; color: var(--ink-2); margin-top: 1px; }
+
+  .tabs { display: flex; gap: 0.5rem; }
+  .tab {
+    flex: 1;
+    text-align: center;
+    padding: 0.6rem 0.8rem;
+    border-radius: 10px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass);
+    color: var(--ink-1);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 100ms var(--ease), background 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
+  }
+  .tab:active { transform: scale(0.97); }
+  .tab.active {
+    background: linear-gradient(160deg, var(--accent), #4a63d6);
+    color: var(--accent-ink);
+    border-color: transparent;
+  }
+
+  main { max-width: 56rem; margin: 0 auto; padding: 2rem 1.5rem; }
+  .view { display: none; }
+  .view.active { display: block; animation: fade 300ms var(--ease); }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: translateY(0);} }
+
+  .view-intro { color: var(--ink-1); font-size: 0.9375rem; margin: 0 0 1.75rem; max-width: 40rem; }
+  .view-intro strong { color: var(--ink-0); }
+
+  /* ---- Trace: a single sequential rail (first-time setup) ---- */
+  .trace { position: relative; padding-left: 2.75rem; }
+  .trace::before {
+    content: "";
+    position: absolute;
+    left: 1.05rem; top: 0.4rem; bottom: 1.6rem;
+    width: 2px;
+    background: linear-gradient(var(--accent), rgba(109,141,255,0.15));
+  }
+  .node {
+    position: relative;
+    margin-bottom: 1.1rem;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    padding: 1rem 1.15rem;
+    backdrop-filter: blur(14px);
+    transition: border-color 150ms var(--ease);
+  }
+  .node::before {
+    content: "";
+    position: absolute;
+    left: -1.85rem; top: 1.15rem;
+    width: 11px; height: 11px;
+    border-radius: 50%;
+    background: var(--bg-0);
+    border: 2px solid var(--accent);
+  }
+  .node.done::before { background: var(--accent); }
+  .node.done { border-color: rgba(109,141,255,0.35); }
+
+  .node-head { display: flex; align-items: flex-start; gap: 0.7rem; }
+  .node-check {
+    appearance: none; width: 20px; height: 20px; flex-shrink: 0; margin-top: 2px;
+    border-radius: 6px; border: 1.5px solid var(--glass-border);
+    background: rgba(0,0,0,0.25);
+    cursor: pointer; position: relative;
+    transition: background 120ms var(--ease), border-color 120ms var(--ease);
+  }
+  .node-check:checked { background: var(--accent); border-color: var(--accent); }
+  .node-check:checked::after {
+    content: "✓"; position: absolute; inset: 0; display:flex; align-items:center; justify-content:center;
+    font-size: 13px; color: var(--accent-ink); font-weight: 700;
+  }
+  .node-title { font-weight: 650; font-size: 0.95rem; letter-spacing: -0.005em; }
+  .node-title .idx { color: var(--ink-2); font-weight: 600; margin-right: 0.35rem; }
+  .node-desc { color: var(--ink-1); font-size: 0.875rem; margin: 0.4rem 0 0; }
+  .node.done .node-title, .node.done .node-desc { opacity: 0.55; }
+
+  .cmd {
+    display: flex; align-items: center; gap: 0.5rem;
+    margin-top: 0.65rem;
+    background: rgba(0,0,0,0.35);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    padding: 0.5rem 0.6rem 0.5rem 0.75rem;
+  }
+  .cmd code {
+    font-family: var(--mono); font-size: 0.8rem; color: var(--rail-a);
+    flex: 1; overflow-x: auto; white-space: nowrap;
+  }
+  .copy-btn {
+    flex-shrink: 0; border: none; border-radius: 6px;
+    background: rgba(255,255,255,0.08); color: var(--ink-1);
+    font-size: 0.7rem; font-weight: 600; letter-spacing: 0.02em;
+    padding: 0.35rem 0.55rem; cursor: pointer;
+    transition: transform 100ms var(--ease), background 150ms var(--ease), color 150ms var(--ease);
+  }
+  .copy-btn:active { transform: scale(0.94); }
+  .copy-btn.copied { background: var(--rail-a-dim); color: var(--rail-a); }
+
+  .note {
+    font-size: 0.8rem; color: var(--ink-2); margin-top: 0.55rem;
+    padding-left: 0.1rem;
+  }
+  .note strong { color: var(--ink-1); }
+
+  /* ---- Rails: two parallel tracks (presenting / testing) ---- */
+  .rails { display: grid; grid-template-columns: 1fr; gap: 1.75rem; }
+  @media (min-width: 760px) { .rails { grid-template-columns: 1fr 1fr; } }
+
+  .rail-col { position: relative; }
+  .rail-label {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    padding: 0.3rem 0.65rem; border-radius: 999px;
+    margin-bottom: 1rem;
+  }
+  .rail-label.a { background: var(--rail-a-dim); color: var(--rail-a); border: 1px solid rgba(52,211,153,0.25); }
+  .rail-label.b { background: var(--rail-b-dim); color: var(--rail-b); border: 1px solid rgba(251,90,90,0.25); }
+  .rail-label .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  .rail-trace { position: relative; padding-left: 2.4rem; }
+  .rail-trace::before {
+    content: ""; position: absolute; left: 0.9rem; top: 0.4rem; bottom: 1.2rem; width: 2px;
+  }
+  .rail-col.a .rail-trace::before { background: linear-gradient(var(--rail-a), rgba(52,211,153,0.12)); }
+  .rail-col.b .rail-trace::before { background: linear-gradient(var(--rail-b), rgba(251,90,90,0.12)); }
+
+  .rail-col.a .node::before { border-color: var(--rail-a); }
+  .rail-col.a .node.done::before { background: var(--rail-a); }
+  .rail-col.a .node.done { border-color: rgba(52,211,153,0.35); }
+  .rail-col.b .node::before { border-color: var(--rail-b); }
+  .rail-col.b .node.done::before { background: var(--rail-b); }
+  .rail-col.b .node.done { border-color: rgba(251,90,90,0.35); }
+  .rail-col .node { margin-bottom: 0.85rem; padding: 0.85rem 1rem; }
+  .rail-col .node::before { left: -1.5rem; top: 1rem; }
+
+  .rail-caption { font-size: 0.8rem; color: var(--ink-2); margin: 0.9rem 0 0; line-height: 1.5; }
+
+  .footer-note {
+    max-width: 56rem; margin: 2.5rem auto 0; padding: 0 1.5rem;
+    font-size: 0.8rem; color: var(--ink-2); text-align: center;
+  }
+
+  .reset-link {
+    display: block; text-align: center; margin-top: 2rem;
+    font-size: 0.8rem; color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px;
+    cursor: pointer; background: none; border: none; font-family: inherit;
+  }
+  .reset-link:hover { color: var(--ink-1); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .view.active { animation: none; }
+    .tab:active, .copy-btn:active { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand__mark">🛡️</span>
+      <div>
+        <div class="brand__name">Smart House — Startup Guide</div>
+        <div class="brand__sub">Keep this tab open while you set up or present</div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-view="first-time">① First-Time Setup</button>
+      <button class="tab" data-view="presenting">② Presenting / Testing</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============ VIEW 1: FIRST-TIME SETUP ============ -->
+  <section class="view active" id="view-first-time">
+    <p class="view-intro">
+      Do this <strong>once</strong>, before the first time you ever run the project.
+      Tick each box as you go — your progress is saved in this browser, so you can
+      close the tab and pick up where you left off.
+    </p>
+
+    <div class="trace" id="trace-first-time">
+
+      <div class="node" data-key="ft-1">
+        <div class="node-head">
+          <input type="checkbox" class="node-check">
+          <div>
+            <div class="node-title"><span class="idx">1</span>Install Python</div>
+            <p class="node-desc">Get Python 3.10+ from <strong>python.org</strong>. On the first install screen, check <strong>“Add Python to PATH”</strong> before clicking Install — easy to miss, and every command below depends on it.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="node" data-key="ft-2">
+        <div class="node-head">
+          <input type="checkbox" class="node-check">
+          <div>
+            <div class="node-title"><span class="idx">2</span>Install the Arduino IDE</div>
+            <p class="node-desc">From <strong>arduino.cc/en/software</strong>. This is what uploads the firmware onto the board.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="node" data-key="ft-3">
+        <div class="node-head">
+          <input type="checkbox" class="node-check">
+          <div>
+            <div class="node-title"><span class="idx">3</span>Unzip the project</div>
+            <p class="node-desc">Unzip <code style="font-family:var(--mono); color:var(--ink-1);">smart_house_system.zip</code> somewhere easy to find, like your Desktop. You'll open this folder every time you run the project.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="node" data-key="ft-4">
+        <div class="node-head">
+          <input type="checkbox" class="node-check">
+          <div>
+            <div class="node-title"><span class="idx">4</span>Install the Python packages</div>
+            <p class="node-desc">Open a terminal inside the <code style="font-family:var(--mono); color:var(--ink-1);">smart_house_system</code> folder, then run:</p>
+            <div class="cmd"><code>pip install -r requirements.txt</code><button class="copy-btn">COPY</button></div>
+            <p class="note">Takes a few minutes — OpenCV and YOLO are large downloads.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="node" data-key="ft-5">
+        <div class="node-head">
+          <input type="checkbox" class="node-check">
+          <div>
+            <div class="node-title"><span class="idx">5</span>Create your .env file</div>
+            <p class="node-desc">Copy <code style="font-family:var(--mono); color:var(--ink-1);">.env.example</code> and rename the copy to exactly <code style="font-family:var(--mono); color:var(--ink-1);">.env</code> — no extra text. On Windows, make sure File Explorer isn't hiding the file extension.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="node" data-key="ft-6">
+        <div class="node-head">
+          <input type="checkbox" class="node-check">
+          <div>
+            <div class="node-title"><span class="idx">6</span>Fill in .env values</div>
+            <p class="node-desc">Open <code style="font-family:var(--mono); color:var(--ink-1);">.env</code> in Notepad and set: <strong>FLASK_SECRET_KEY</strong> (any random string), <strong>OPENROUTER_API_KEY</strong> (free at openrouter.ai), and <strong>ARDUINO_PORT</strong> (confirm this in the next step).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="node" data-key="ft-7">
+        <div class="node-head">
+          <input type="checkbox" class="node-check">
+          <div>
+            <div class="node-title"><span class="idx">7</span>Connect the Arduino and set its port</div>
+            <p class="node-desc">Plug it in, open the Arduino IDE, go to <strong>Tools → Board</strong> → “Arduino UNO”, then <strong>Tools → Port</strong> and note the name (e.g. <code style="font-family:var(--mono); color:var(--ink-1);">COM3</code>, or <code style="font-family:var(--mono); color:var(--ink-1);">/dev/ttyACM0</code> on Mac/Linux). Update <strong>ARDUINO_PORT</strong> in <code style="font-family:var(--mono); color:var(--ink-1);">.env</code> to match exactly.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="node" data-key="ft-8">
+        <div class="node-head">
+          <input type="checkbox" class="node-check">
+          <div>
+            <div class="node-title"><span class="idx">8</span>Upload the firmware</div>
+            <p class="node-desc">In the Arduino IDE, open <code style="font-family:var(--mono); color:var(--ink-1);">arduino/smart_house_firmware/smart_house_firmware.ino</code>, click <strong>Upload</strong>, and wait for “Done uploading.” Close the Arduino IDE afterward — leaving it open locks the port.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="node" data-key="ft-9">
+        <div class="node-head">
+          <input type="checkbox" class="node-check">
+          <div>
+            <div class="node-title"><span class="idx">9</span>Check your webcam <span style="color:var(--ink-2); font-weight:500;">(optional)</span></div>
+            <p class="node-desc">Only needed for camera detection. Make sure it isn't already open in Zoom, Teams, or another app — only one program can use it at a time.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <button class="reset-link" data-reset="first-time">Reset checklist</button>
+  </section>
+
+  <!-- ============ VIEW 2: PRESENTING / TESTING ============ -->
+  <section class="view" id="view-presenting">
+    <p class="view-intro">
+      Once setup is done, this is what you'll actually run <strong>every time</strong> —
+      whether that's a live demo with the hardware, or just showing the dashboard's
+      design on a screen with no Arduino around. Pick the rail that matches your situation.
+    </p>
+
+    <div class="rails">
+
+      <!-- RAIL A — live demo -->
+      <div class="rail-col a">
+        <span class="rail-label a"><span class="dot"></span>Rail A — Full Live Demo</span>
+        <div class="rail-trace">
+
+          <div class="node" data-key="pr-a-1">
+            <div class="node-head">
+              <input type="checkbox" class="node-check">
+              <div>
+                <div class="node-title"><span class="idx">1</span>Plug in the Arduino</div>
+                <p class="node-desc">USB cable to your laptop. No need to reopen the Arduino IDE.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="node" data-key="pr-a-2">
+            <div class="node-head">
+              <input type="checkbox" class="node-check">
+              <div>
+                <div class="node-title"><span class="idx">2</span>Terminal 1 — serial bridge</div>
+                <p class="node-desc">Inside the project folder, run:</p>
+                <div class="cmd"><code>python python_bridge.py</code><button class="copy-btn">COPY</button></div>
+                <p class="note">Leave this window open.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="node" data-key="pr-a-3">
+            <div class="node-head">
+              <input type="checkbox" class="node-check">
+              <div>
+                <div class="node-title"><span class="idx">3</span>Terminal 2 — camera <span style="color:var(--ink-2); font-weight:500;">(optional)</span></div>
+                <p class="node-desc">New terminal, same folder:</p>
+                <div class="cmd"><code>python vision/yolo_detector.py</code><button class="copy-btn">COPY</button></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="node" data-key="pr-a-4">
+            <div class="node-head">
+              <input type="checkbox" class="node-check">
+              <div>
+                <div class="node-title"><span class="idx">4</span>Terminal 3 — dashboard</div>
+                <p class="node-desc">Another new terminal:</p>
+                <div class="cmd"><code>python app.py</code><button class="copy-btn">COPY</button></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="node" data-key="pr-a-5">
+            <div class="node-head">
+              <input type="checkbox" class="node-check">
+              <div>
+                <div class="node-title"><span class="idx">5</span>Open the live dashboard</div>
+                <p class="node-desc">Go to:</p>
+                <div class="cmd"><code>http://127.0.0.1:5000</code><button class="copy-btn">COPY</button></div>
+                <p class="note">Not the HTML file directly, not Live Server — this address only.</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <p class="rail-caption">Real sensor data, real LEO answers. Use this when the physical model is in front of the judges.</p>
+      </div>
+
+      <!-- RAIL B — screen-only preview -->
+      <div class="rail-col b">
+        <span class="rail-label b"><span class="dot"></span>Rail B — Screen-Only Preview</span>
+        <div class="rail-trace">
+
+          <div class="node" data-key="pr-b-1">
+            <div class="node-head">
+              <input type="checkbox" class="node-check">
+              <div>
+                <div class="node-title"><span class="idx">1</span>No Arduino needed</div>
+                <p class="node-desc">Use this when you just want to show what the dashboard looks like — a laptop screen, a projector, nothing plugged in.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="node" data-key="pr-b-2">
+            <div class="node-head">
+              <input type="checkbox" class="node-check">
+              <div>
+                <div class="node-title"><span class="idx">2</span>Open preview.html</div>
+                <p class="node-desc">Double-click <code style="font-family:var(--mono); color:var(--ink-1);">preview.html</code> in the project folder root — it opens straight in your browser.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="node" data-key="pr-b-3">
+            <div class="node-head">
+              <input type="checkbox" class="node-check">
+              <div>
+                <div class="node-title"><span class="idx">3</span>What to expect</div>
+                <p class="node-desc">The layout, colors, and cards look exactly like the real thing. The numbers stay on “--” and LEO's chat will show a connection error — that's normal, there's no backend behind this copy.</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <p class="rail-caption">Good for explaining the interface, rehearsing, or a quick look with no setup at all.</p>
+      </div>
+
+    </div>
+
+    <button class="reset-link" data-reset="presenting">Reset checklist</button>
+  </section>
+
+</main>
+
+<p class="footer-note">Runs entirely in this browser — nothing here is sent anywhere.</p>
+
+<script>
+(function () {
+  const STORAGE_KEY = "smart-house-guide-progress";
+  const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+
+  function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+  document.querySelectorAll('.node[data-key]').forEach((node) => {
+    const key = node.dataset.key;
+    const box = node.querySelector('.node-check');
+    if (state[key]) { box.checked = true; node.classList.add('done'); }
+    box.addEventListener('change', () => {
+      state[key] = box.checked;
+      node.classList.toggle('done', box.checked);
+      save();
+    });
+  });
+
+  document.querySelectorAll('.reset-link').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const scope = btn.dataset.reset;
+      const prefix = scope === 'first-time' ? 'ft-' : 'pr-';
+      Object.keys(state).forEach((k) => { if (k.startsWith(prefix)) delete state[k]; });
+      save();
+      document.querySelectorAll(`.node[data-key^="${prefix}"]`).forEach((node) => {
+        node.classList.remove('done');
+        node.querySelector('.node-check').checked = false;
+      });
+    });
+  });
+
+  // Tabs
+  const tabs = document.querySelectorAll('.tab');
+  const views = { 'first-time': document.getElementById('view-first-time'),
+                   'presenting': document.getElementById('view-presenting') };
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      Object.values(views).forEach(v => v.classList.remove('active'));
+      views[tab.dataset.view].classList.add('active');
+    });
+  });
+
+  // Copy buttons
+  document.querySelectorAll('.copy-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const text = btn.previousElementSibling.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+      }
+      const original = btn.textContent;
+      btn.textContent = 'COPIED';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = original; btn.classList.remove('copied'); }, 1400);
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

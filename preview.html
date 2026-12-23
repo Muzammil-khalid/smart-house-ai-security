@@ -1,0 +1,1826 @@
+<!--
+  PREVIEW COPY ONLY — for viewing the design with Live Server or by
+  double-clicking the file, with no Python/Flask needed.
+
+  This is NOT used by the running project. The real page Flask serves
+  is templates/index.html (it uses {{ url_for(...) }} tags that only
+  work when rendered by Flask). Don't edit this file expecting it to
+  affect the live dashboard — edit templates/index.html instead, and
+  re-copy it here if you want an updated preview.
+
+  Because there's no Flask backend behind this file, the telemetry
+  cards will stay on "--" and the LEO chat will show a connection
+  error — that's expected, it's just for checking the look.
+
+  SINGLE-FILE VERSION: style.css and dashboard.js are inlined below
+  so everything is in one place for easier debugging. If you change
+  something here, remember to copy the change back into the real
+  static/css/style.css and static/js/dashboard.js — this file is a
+  snapshot, not a live link to those files.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart House Operations Center (Preview)</title>
+
+    <!-- Applies the saved/system theme immediately, before CSS paints,
+         so there's no flash of the wrong theme on load. -->
+    <script>
+      (function () {
+        var saved = localStorage.getItem("smart-house-theme");
+        var theme = saved || (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+        document.documentElement.setAttribute("data-theme", theme);
+      })();
+    </script>
+
+    <style>
+/* =========================================================
+   SMART HOUSE COMMAND CENTER
+   HIGH CONTRAST • MODERN • TECHNICAL
+   Theme-aware: every surface color is a token, so
+   [data-theme="light"] (or the OS preference) fully restyles
+   the page instead of leaving hardcoded dark panels behind.
+========================================================= */
+
+:root {
+
+  /* ================= DARK THEME (default) ================= */
+
+  --bg-main: #0a0a0a;
+  --bg-secondary: #111111;
+  --bg-panel: #171717;
+  --bg-panel-light: #202020;
+
+  --text-main: #f5f1e8;
+  --text-secondary: #a8a8a8;
+  --text-muted: #8f8f8f;      /* was #707070 — too low-contrast on --bg-panel */
+
+  /* Accent colors */
+  --primary: #d7ff3f;
+  --primary-dark: #a9d100;
+  --blue: #4da3ff;
+
+  --ok: #6cff8f;
+  --warning: #ffc857;
+  --danger: #ff5c5c;
+
+  /* Backward-compatible aliases: dashboard.js and some inline
+     styles reference --accent / --warn (names from an earlier
+     pass) — kept as aliases so nothing silently stops working. */
+  --accent: var(--blue);
+  --warn: var(--warning);
+
+  /* Text that sits ON TOP of --primary (buttons, avatar, user bubble).
+     Flips to white in light mode where --primary gets darker. */
+  --on-primary: #111111;
+
+  /* Recessed / chrome surfaces — previously hardcoded hex values
+     scattered through the file, now proper tokens */
+  --header-overlay: rgba(10, 10, 10, 0.92);
+  --surface-raised: #141414;      /* brand mark, assistant panel shell */
+  --surface-strip: #151515;       /* assistant header/footer strips */
+  --surface-recessed: #0c0c0c;    /* chat box, chat input, log strip */
+  --bubble-assistant-bg: #181818;
+  --scrollbar-track: #0a0a0a;
+  --scrollbar-thumb: #3b3b3b;
+  --grid-line: rgba(255, 255, 255, 0.025);
+
+  /* Borders */
+  --border: #2d2d2d;
+  --border-light: #414141;
+  --border-bright: #5a5a5a;
+
+  /* Radius */
+  --radius-lg: 24px;
+  --radius-md: 16px;
+  --radius-sm: 10px;
+
+  /* Spacing */
+  --space-1: 0.5rem;
+  --space-2: 0.9rem;
+  --space-3: 1.3rem;
+  --space-4: 1.8rem;
+
+  /* Motion */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  color-scheme: dark;
+}
+
+/* ================= LIGHT THEME =================
+   Applied when JS sets data-theme="light" on <html>, and as a
+   no-JS fallback when the OS itself is set to light. */
+
+[data-theme="light"] {
+  --bg-main: #f6f6f1;
+  --bg-secondary: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-panel-light: #eeeee6;
+
+  --text-main: #16160f;
+  --text-secondary: #4d4d44;
+  --text-muted: #68685e;
+
+  --primary: #5c7300;      /* darker olive so it stays readable as text/icon on white */
+  --primary-dark: #445700;
+  --blue: #1f6fd6;
+
+  --ok: #1f8a4c;
+  --warning: #a8670a;
+  --danger: #c9403f;
+
+  --accent: var(--blue);
+  --warn: var(--warning);
+
+  --on-primary: #ffffff;
+
+  --header-overlay: rgba(255, 255, 255, 0.92);
+  --surface-raised: #ffffff;
+  --surface-strip: #f1f1e9;
+  --surface-recessed: #ececE3;
+  --bubble-assistant-bg: #f1f1e9;
+  --scrollbar-track: #eeeee6;
+  --scrollbar-thumb: #cfcfc2;
+  --grid-line: rgba(10, 10, 10, 0.035);
+
+  --border: #e2e2d8;
+  --border-light: #d2d2c6;
+  --border-bright: #b3b3a4;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --bg-main: #f6f6f1;
+    --bg-secondary: #ffffff;
+    --bg-panel: #ffffff;
+    --bg-panel-light: #eeeee6;
+    --text-main: #16160f;
+    --text-secondary: #4d4d44;
+    --text-muted: #68685e;
+    --primary: #5c7300;
+    --primary-dark: #445700;
+    --blue: #1f6fd6;
+    --ok: #1f8a4c;
+    --warning: #a8670a;
+    --danger: #c9403f;
+    --accent: var(--blue);
+    --warn: var(--warning);
+    --on-primary: #ffffff;
+    --header-overlay: rgba(255, 255, 255, 0.92);
+    --surface-raised: #ffffff;
+    --surface-strip: #f1f1e9;
+    --surface-recessed: #ececE3;
+    --bubble-assistant-bg: #f1f1e9;
+    --scrollbar-track: #eeeee6;
+    --scrollbar-thumb: #cfcfc2;
+    --grid-line: rgba(10, 10, 10, 0.035);
+    --border: #e2e2d8;
+    --border-light: #d2d2c6;
+    --border-bright: #b3b3a4;
+    color-scheme: light;
+  }
+}
+
+
+/* =========================================================
+   RESET
+========================================================= */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+
+  margin: 0;
+
+  min-height: 100vh;
+
+  background:
+
+    linear-gradient(
+      90deg,
+      var(--grid-line) 1px,
+      transparent 1px
+    ),
+
+    linear-gradient(
+      var(--grid-line) 1px,
+      transparent 1px
+    ),
+
+    var(--bg-main);
+
+  background-size: 45px 45px;
+
+  color: var(--text-main);
+
+  font-family:
+
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+
+}
+
+
+/* =========================================================
+   TYPOGRAPHY
+========================================================= */
+
+.eyebrow {
+
+  color: var(--text-muted);
+
+  font-size: 0.7rem;
+
+  font-weight: 700;
+
+  letter-spacing: 0.12em;
+
+  text-transform: uppercase;
+
+}
+
+
+.metric-value {
+
+  color: var(--text-main);
+
+  font-size:
+
+    clamp(
+      1.6rem,
+      2.5vw,
+      2.2rem
+    );
+
+  font-weight: 800;
+
+  letter-spacing: -0.04em;
+
+}
+
+
+.display-title {
+
+  color: var(--text-main);
+
+  font-size:
+
+    clamp(
+      1.2rem,
+      2vw,
+      1.5rem
+    );
+
+  font-weight: 750;
+
+}
+
+
+.body-text {
+
+  color: var(--text-secondary);
+
+}
+
+
+/* =========================================================
+   HEADER
+========================================================= */
+
+.app-header {
+
+  position: sticky;
+
+  top: 0;
+
+  z-index: 100;
+
+  background:
+
+    var(--header-overlay);
+
+  border-bottom:
+
+    1px solid
+    var(--border-light);
+
+}
+
+
+.app-header__inner {
+
+  max-width: 88rem;
+
+  margin: auto;
+
+  padding:
+
+    1rem
+    var(--space-4);
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: var(--space-2);
+
+}
+
+
+/* =========================================================
+   BRAND
+========================================================= */
+
+.brand {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 0.8rem;
+
+}
+
+
+.brand__mark {
+
+  width: 42px;
+
+  height: 42px;
+
+  display: grid;
+
+  place-items: center;
+
+  border:
+
+    1px solid
+    var(--primary);
+
+  border-radius: 12px;
+
+  background:
+
+    var(--surface-raised);
+
+  color:
+
+    var(--primary);
+
+  box-shadow:
+
+    0 0 20px
+    rgba(215,255,63,0.12);
+
+}
+
+
+.brand__name {
+
+  color: var(--text-main);
+
+  font-weight: 800;
+
+  letter-spacing: -0.025em;
+
+}
+
+
+/* =========================================================
+   HEADER RIGHT SIDE (status pill + theme toggle)
+========================================================= */
+
+.app-header__actions {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 0.6rem;
+
+}
+
+
+/* =========================================================
+   THEME TOGGLE
+========================================================= */
+
+.theme-toggle {
+
+  display: inline-flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  width: 38px;
+
+  height: 38px;
+
+  padding: 0;
+
+  border-radius: 999px;
+
+  border: 1px solid var(--border-light);
+
+  background: var(--surface-raised);
+
+  color: var(--text-main);
+
+  cursor: pointer;
+
+  font-size: 1rem;
+
+  line-height: 1;
+
+  transition: border-color 0.25s var(--ease), transform 0.2s var(--ease);
+
+}
+
+.theme-toggle:hover {
+
+  border-color: var(--primary);
+
+}
+
+.theme-toggle:active {
+
+  transform: scale(0.92);
+
+}
+
+.theme-toggle__icon--light { display: none; }
+.theme-toggle__icon--dark  { display: inline; }
+
+[data-theme="light"] .theme-toggle__icon--light { display: inline; }
+[data-theme="light"] .theme-toggle__icon--dark   { display: none; }
+
+
+/* =========================================================
+   STATUS PILL
+========================================================= */
+
+.status-pill {
+
+  display: inline-flex;
+
+  align-items: center;
+
+  gap: 0.5rem;
+
+  padding:
+
+    0.5rem
+    0.85rem;
+
+  background:
+
+    rgba(108,255,143,0.06);
+
+  color:
+
+    var(--ok);
+
+  border:
+
+    1px solid
+    rgba(108,255,143,0.35);
+
+  border-radius:
+
+    999px;
+
+  font-size:
+
+    0.75rem;
+
+  font-weight:
+
+    700;
+
+}
+
+
+.status-pill__dot {
+
+  width: 8px;
+
+  height: 8px;
+
+  border-radius: 50%;
+
+  background:
+
+    var(--ok);
+
+  box-shadow:
+
+    0 0 12px
+    var(--ok);
+
+}
+
+
+/* =========================================================
+   MAIN LAYOUT
+========================================================= */
+
+.app-main {
+
+  max-width: 88rem;
+
+  margin: auto;
+
+  padding:
+
+    var(--space-4);
+
+  display: grid;
+
+  grid-template-columns:
+
+    minmax(0, 2fr)
+    minmax(300px, 1fr);
+
+  gap:
+
+    var(--space-4);
+
+}
+
+
+@media (max-width: 1024px) {
+
+  .app-main {
+
+    grid-template-columns: 1fr;
+
+  }
+
+}
+
+
+/* =========================================================
+   SECTION HEADINGS
+========================================================= */
+
+.section-heading {
+
+  color: var(--text-main);
+
+  padding-left:
+
+    0.8rem;
+
+  border-left:
+
+    3px solid
+    var(--primary);
+
+  font-size:
+
+    1rem;
+
+  font-weight:
+
+    800;
+
+  margin:
+
+    0
+    0
+    1rem;
+
+}
+
+
+/* =========================================================
+   MAIN PANELS
+========================================================= */
+
+.surface {
+
+  position: relative;
+
+  background:
+
+    var(--bg-panel);
+
+  border:
+
+    1px solid
+    var(--border-light);
+
+  border-radius:
+
+    var(--radius-md);
+
+  overflow:
+
+    hidden;
+
+  transition:
+
+    border-color
+    0.3s
+    var(--ease),
+
+    transform
+    0.3s
+    var(--ease),
+
+    box-shadow
+    0.3s
+    var(--ease),
+
+    background-color
+    0.2s
+    var(--ease);
+
+}
+
+
+/* Top accent border */
+
+.surface::before {
+
+  content: "";
+
+  position: absolute;
+
+  top: 0;
+
+  left: 0;
+
+  width: 100%;
+
+  height: 2px;
+
+  background:
+
+    linear-gradient(
+
+      90deg,
+
+      transparent,
+
+      var(--primary),
+
+      transparent
+
+    );
+
+  opacity: 0.6;
+
+}
+
+
+.surface:hover {
+
+  border-color:
+
+    var(--border-bright);
+
+  box-shadow:
+
+    0 20px 45px
+    rgba(0,0,0,0.35);
+
+}
+
+
+/* =========================================================
+   METRICS GRID
+========================================================= */
+
+.metrics-grid {
+
+  display: grid;
+
+  grid-template-columns:
+
+    repeat(2, 1fr);
+
+  gap:
+
+    var(--space-2);
+
+}
+
+
+@media (min-width: 640px) {
+
+  .metrics-grid {
+
+    grid-template-columns:
+
+      repeat(3, 1fr);
+
+  }
+
+}
+
+
+/* =========================================================
+   METRIC CARDS
+========================================================= */
+
+.metric-card {
+
+  position: relative;
+
+  min-height: 145px;
+
+  padding:
+
+    var(--space-3);
+
+  display: flex;
+
+  flex-direction: column;
+
+  justify-content: space-between;
+
+  background:
+
+    var(--bg-secondary);
+
+  border:
+
+    1px solid
+    var(--border);
+
+  border-radius:
+
+    var(--radius-md);
+
+  overflow: hidden;
+
+  transition:
+
+    all
+    0.3s
+    var(--ease);
+
+}
+
+
+/* Left accent line */
+
+.metric-card::before {
+
+  content: "";
+
+  position: absolute;
+
+  top: 0;
+
+  left: 0;
+
+  width: 3px;
+
+  height: 100%;
+
+  background:
+
+    var(--primary);
+
+  transform:
+
+    scaleY(0);
+
+  transform-origin:
+
+    bottom;
+
+  transition:
+
+    transform
+    0.35s
+    var(--ease);
+
+}
+
+
+/* Animated background glow on hover */
+
+.metric-card::after {
+
+  content: "";
+
+  position: absolute;
+
+  width: 150px;
+
+  height: 150px;
+
+  right: -100px;
+
+  bottom: -100px;
+
+  border-radius: 50%;
+
+  background:
+
+    var(--primary);
+
+  opacity:
+
+    0;
+
+  filter:
+
+    blur(70px);
+
+  transition:
+
+    all
+    0.5s
+    var(--ease);
+
+  pointer-events: none;
+
+}
+
+
+/* CARD HOVER (pointer devices only — touch gets a resting cue below) */
+
+@media (hover: hover) {
+
+  .metric-card:hover {
+
+    transform:
+
+      translateY(-6px);
+
+    border-color:
+
+      var(--primary);
+
+    background:
+
+      var(--bg-panel-light);
+
+    box-shadow:
+
+      0 18px 35px
+      rgba(0,0,0,0.4);
+
+  }
+
+  .metric-card:hover::before {
+
+    transform:
+
+      scaleY(1);
+
+  }
+
+  .metric-card:hover::after {
+
+    opacity:
+
+      0.08;
+
+    transform:
+
+      scale(1.8);
+
+  }
+
+}
+
+.metric-card {
+
+  border-left: 3px solid var(--border);
+
+}
+
+
+/* =========================================================
+   STATUS COLORS
+========================================================= */
+
+.state-ok {
+
+  color:
+
+    var(--ok);
+
+}
+
+
+.state-warn {
+
+  color:
+
+    var(--warning);
+
+}
+
+
+.state-danger {
+
+  color:
+
+    var(--danger);
+
+  font-weight:
+
+    800;
+
+}
+
+
+/* =========================================================
+   EVENT LOG
+========================================================= */
+
+.log-strip {
+
+  margin-top:
+
+    var(--space-3);
+
+  padding:
+
+    1rem
+    1.2rem;
+
+  background:
+
+    var(--surface-recessed);
+
+  border:
+
+    1px solid
+    var(--border);
+
+  border-left:
+
+    3px solid
+    var(--primary);
+
+  border-radius:
+
+    var(--radius-sm);
+
+}
+
+
+.log-strip__entry {
+
+  color:
+
+    var(--primary);
+
+  font-family:
+
+    "Fira Code",
+    monospace;
+
+  font-size:
+
+    0.82rem;
+
+}
+
+
+/* =========================================================
+   AI ASSISTANT PANEL
+========================================================= */
+
+.assistant-panel {
+
+  height:
+
+    34rem;
+
+  display:
+
+    flex;
+
+  flex-direction:
+
+    column;
+
+  background:
+
+    var(--surface-raised);
+
+  border:
+
+    1px solid
+    var(--border-light);
+
+  border-radius:
+
+    var(--radius-md);
+
+}
+
+
+.assistant-panel__header {
+
+  padding:
+
+    var(--space-3);
+
+  display:
+
+    flex;
+
+  align-items:
+
+    center;
+
+  gap:
+
+    0.8rem;
+
+  background:
+
+    var(--surface-strip);
+
+  border-bottom:
+
+    1px solid
+    var(--border);
+
+}
+
+
+.assistant-avatar {
+
+  width:
+
+    42px;
+
+  height:
+
+    42px;
+
+  display:
+
+    grid;
+
+  place-items:
+
+    center;
+
+  border-radius:
+
+    12px;
+
+  background:
+
+    var(--primary);
+
+  color:
+
+    var(--on-primary);
+
+  font-size:
+
+    1.1rem;
+
+  border:
+
+    1px solid
+    #efff9a;
+
+}
+
+
+.assistant-panel__title {
+
+  color:
+
+    var(--text-main);
+
+  font-weight:
+
+    800;
+
+}
+
+
+.assistant-panel__subtitle {
+
+  color:
+
+    var(--text-muted);
+
+}
+
+
+/* =========================================================
+   CHAT
+========================================================= */
+
+#chat-box {
+
+  flex: 1;
+
+  padding:
+
+    var(--space-3);
+
+  display:
+
+    flex;
+
+  flex-direction:
+
+    column;
+
+  gap:
+
+    0.8rem;
+
+  overflow-y:
+
+    auto;
+
+  background:
+
+    var(--surface-recessed);
+
+}
+
+
+.bubble {
+
+  max-width:
+
+    82%;
+
+  padding:
+
+    0.75rem
+    0.95rem;
+
+  border-radius:
+
+    12px;
+
+  font-size:
+
+    0.875rem;
+
+  line-height:
+
+    1.5;
+
+}
+
+
+.bubble--assistant {
+
+  align-self:
+
+    flex-start;
+
+  color:
+
+    var(--text-main);
+
+  background:
+
+    var(--bubble-assistant-bg);
+
+  border:
+
+    1px solid
+    var(--border-light);
+
+  border-bottom-left-radius:
+
+    3px;
+
+}
+
+
+.bubble--user {
+
+  align-self:
+
+    flex-end;
+
+  color:
+
+    var(--on-primary);
+
+  background:
+
+    var(--primary);
+
+  border:
+
+    1px solid
+    #efff9a;
+
+  font-weight:
+
+    600;
+
+  border-bottom-right-radius:
+
+    3px;
+
+}
+
+
+.bubble--error {
+
+  color:
+
+    #ffb0b0;
+
+  background:
+
+    rgba(255,92,92,0.08);
+
+  border:
+
+    1px solid
+    rgba(255,92,92,0.4);
+
+}
+
+
+/* =========================================================
+   INPUT AREA
+========================================================= */
+
+.assistant-panel__form {
+
+  padding:
+
+    var(--space-2)
+    var(--space-3);
+
+  display:
+
+    flex;
+
+  gap:
+
+    0.6rem;
+
+  background:
+
+    var(--surface-strip);
+
+  border-top:
+
+    1px solid
+    var(--border);
+
+}
+
+
+.chat-input {
+
+  flex: 1;
+
+  padding:
+
+    0.75rem
+    0.9rem;
+
+  color:
+
+    var(--text-main);
+
+  background:
+
+    var(--surface-recessed);
+
+  border:
+
+    1px solid
+    var(--border-light);
+
+  border-radius:
+
+    var(--radius-sm);
+
+  outline:
+
+    none;
+
+  transition:
+
+    all
+    0.25s
+    var(--ease);
+
+}
+
+
+.chat-input:focus {
+
+  border-color:
+
+    var(--primary);
+
+  box-shadow:
+
+    0 0 0 3px
+    rgba(215,255,63,0.08);
+
+}
+
+
+/* =========================================================
+   BUTTON - ANIMATED COLOR
+========================================================= */
+
+.btn {
+
+  position: relative;
+
+  overflow: hidden;
+
+  border:
+
+    1px solid
+    var(--primary);
+
+  border-radius:
+
+    var(--radius-sm);
+
+  padding:
+
+    0.7rem
+    1.2rem;
+
+  background:
+
+    var(--primary);
+
+  color:
+
+    var(--on-primary);
+
+  font-size:
+
+    0.875rem;
+
+  font-weight:
+
+    800;
+
+  cursor:
+
+    pointer;
+
+  transition:
+
+    color
+    0.3s
+    var(--ease),
+
+    transform
+    0.3s
+    var(--ease),
+
+    box-shadow
+    0.3s
+    var(--ease);
+
+  isolation: isolate;
+
+}
+
+
+.btn::before {
+
+  content: "";
+
+  position: absolute;
+
+  inset: 0;
+
+  background:
+
+    linear-gradient(
+      120deg,
+
+      var(--primary-dark),
+
+      var(--blue),
+
+      var(--primary-dark)
+    );
+
+  transform:
+
+    translateX(-105%);
+
+  transition:
+
+    transform
+    0.45s
+    var(--ease);
+
+  z-index:
+
+    0;
+
+}
+
+
+.btn:hover::before {
+
+  transform:
+
+    translateX(0);
+
+}
+
+
+.btn__label {
+
+  position: relative;
+
+  z-index: 1;
+
+}
+
+
+.btn:hover {
+
+  color:
+
+    white;
+
+  transform:
+
+    translateY(-3px);
+
+  box-shadow:
+
+    0 10px 30px
+    rgba(77,163,255,0.3);
+
+}
+
+
+/* =========================================================
+   KEYBOARD FOCUS
+========================================================= */
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+.btn:focus-visible,
+.theme-toggle:focus-visible {
+
+  outline: 2px solid var(--primary);
+
+  outline-offset: 2px;
+
+}
+
+
+/* =========================================================
+   SCROLLBAR
+========================================================= */
+
+#chat-box::-webkit-scrollbar {
+
+  width:
+
+    6px;
+
+}
+
+
+#chat-box::-webkit-scrollbar-track {
+
+  background:
+
+    var(--scrollbar-track);
+
+}
+
+
+#chat-box::-webkit-scrollbar-thumb {
+
+  background:
+
+    var(--scrollbar-thumb);
+
+  border-radius:
+
+    10px;
+
+}
+
+
+#chat-box::-webkit-scrollbar-thumb:hover {
+
+  background:
+
+    var(--primary);
+
+}
+
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 640px) {
+
+  .app-header__inner {
+
+    padding:
+
+      0.9rem
+      1rem;
+
+  }
+
+  .app-main {
+
+    padding:
+
+      1rem;
+
+  }
+
+  .metric-card {
+
+    min-height:
+
+      120px;
+
+  }
+
+  .assistant-panel {
+
+    height:
+
+      520px;
+
+  }
+
+}
+
+
+/* =========================================================
+   ACCESSIBILITY
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+
+    animation:
+
+      none !important;
+
+    transition:
+
+      none !important;
+
+  }
+
+}
+    </style>
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="app-header__inner">
+            <div class="brand">
+                <span class="brand__mark">🛡️</span>
+                <span class="brand__name">Smart House Operations</span>
+            </div>
+            <div class="app-header__actions">
+                <span class="status-pill">
+                    <span class="status-pill__dot"></span>
+                    System Active
+                </span>
+                <button id="theme-toggle" class="theme-toggle" type="button"
+                        aria-label="Switch theme" aria-pressed="false">
+                    <span class="theme-toggle__icon--dark">🌙</span>
+                    <span class="theme-toggle__icon--light">☀️</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="app-main">
+
+        <!-- Telemetry -->
+        <section aria-labelledby="telemetry-heading">
+            <h2 id="telemetry-heading" class="section-heading">Live Hardware Telemetry</h2>
+
+            <div class="surface" style="margin-bottom: var(--space-2);">
+                <div class="metrics-grid" style="padding: var(--space-3);">
+                    <div class="metric-card">
+                        <span class="eyebrow">Proximity</span>
+                        <p class="metric-value"><span id="val-distance">--</span> <span class="metric-unit">cm</span></p>
+                    </div>
+
+                    <div class="metric-card">
+                        <span class="eyebrow">Intruder Alert</span>
+                        <p id="val-intruder" class="metric-value state-ok">CLEAR</p>
+                    </div>
+
+                    <div class="metric-card">
+                        <span class="eyebrow">Wire Loop</span>
+                        <p id="val-wire" class="metric-value state-ok">INTACT</p>
+                    </div>
+
+                    <div class="metric-card">
+                        <span class="eyebrow">Fire Status</span>
+                        <p id="val-fire" class="metric-value state-ok">SAFE</p>
+                    </div>
+
+                    <div class="metric-card">
+                        <span class="eyebrow">Weather</span>
+                        <p id="val-rain" class="metric-value state-ok">DRY</p>
+                    </div>
+
+                    <div class="metric-card">
+                        <span class="eyebrow">Clothes Rack</span>
+                        <p id="val-servo" class="metric-value" style="color: var(--accent);">OUTSIDE</p>
+                    </div>
+                </div>
+
+                <div class="log-strip">
+                    <p class="eyebrow log-strip__label">Latest System Log Entry</p>
+                    <p id="raw-log-entry" class="log-strip__entry">Connecting to bridge…</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- LEO Assistant -->
+        <section class="surface assistant-panel" aria-labelledby="leo-heading">
+            <div class="assistant-panel__header">
+                <div class="assistant-avatar">🤖</div>
+                <div>
+                    <p id="leo-heading" class="assistant-panel__title">LEO Assistant</p>
+                    <p class="assistant-panel__subtitle">Real-time house analytics & companion</p>
+                </div>
+            </div>
+
+            <div id="chat-box">
+                <div class="bubble bubble--assistant">
+                    Hello! I'm monitoring your smart house telemetry. How can I help you today?
+                </div>
+            </div>
+
+            <form id="chat-form" class="assistant-panel__form">
+                <input
+                    type="text"
+                    id="chat-input"
+                    class="chat-input"
+                    placeholder="Ask LEO about house status…"
+                    autocomplete="off"
+                >
+                <button type="submit" class="btn" id="chat-send">Send</button>
+            </form>
+        </section>
+
+    </main>
+
+    <script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+        const chatSend = document.getElementById('chat-send');
+        const chatBox = document.getElementById('chat-box');
+
+        // Small helper: swap a metric's state class + text in one place,
+        // so every card follows the same color+weight convention
+        // (state is never conveyed by color alone — see style.css).
+        function setState(el, isAlert, alertText, okText, useWarn = false) {
+            el.innerText = isAlert ? alertText : okText;
+            el.classList.remove('state-ok', 'state-warn', 'state-danger', 'alert-active');
+            if (isAlert) {
+                el.classList.add(useWarn ? 'state-warn' : 'state-danger', 'alert-active');
+            } else {
+                el.classList.add('state-ok');
+            }
+        }
+
+        async function fetchTelemetry() {
+            try {
+                const response = await fetch('/api/telemetry');
+                const data = await response.json();
+
+                document.getElementById('val-distance').innerText = data.distance >= 0 ? data.distance : '--';
+                document.getElementById('raw-log-entry').innerText = data.raw_log;
+
+                setState(document.getElementById('val-intruder'), data.intruder, 'DETECTED', 'CLEAR');
+                setState(document.getElementById('val-wire'), data.wire_cut, 'TAMPERED', 'INTACT');
+                setState(document.getElementById('val-fire'), data.fire, 'FIRE ALERT', 'SAFE');
+                setState(document.getElementById('val-rain'), data.rain, 'RAINING', 'DRY', /* useWarn */ true);
+
+                // Graded (analog) wetness reading — older firmware won't send this,
+                // so data.rain_analog stays null until the board is re-flashed.
+                const rainAnalogEl = document.getElementById('val-rain-analog');
+                if (rainAnalogEl) {
+                    rainAnalogEl.innerText = (data.rain_analog !== null && data.rain_analog !== undefined)
+                        ? `raw: ${data.rain_analog}`
+                        : '';
+                }
+
+                const servoEl = document.getElementById('val-servo');
+                servoEl.innerText = data.rain ? 'INSIDE' : 'OUTSIDE';
+                servoEl.style.color = data.rain ? 'var(--warn)' : 'var(--accent)';
+
+            } catch (err) {
+                console.error("Telemetry fetch error:", err);
+            }
+        }
+
+        fetchTelemetry();
+        setInterval(fetchTelemetry, 1500);
+
+        function addBubble(text, variant) {
+            const bubble = document.createElement('div');
+            bubble.className = `bubble bubble--${variant}`;
+            bubble.innerText = text; // textContent-safe; no HTML injection
+            chatBox.appendChild(bubble);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            return bubble;
+        }
+
+        if (chatForm) {
+            chatForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const message = chatInput.value.trim();
+                if (!message) return;
+
+                addBubble(message, 'user');
+                chatInput.value = '';
+
+                // Immediate status feedback while the request is in flight
+                // (§1 response) — the button reflects state the instant the
+                // action starts, not only once it resolves.
+                chatSend.disabled = true;
+                chatSend.innerText = '…';
+
+                try {
+                    const res = await fetch('/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message })
+                    });
+                    const resData = await res.json();
+                    const leoText = resData.reply || resData.error || "No response.";
+                    addBubble(leoText, resData.reply ? 'assistant' : 'error');
+                } catch (err) {
+                    addBubble('Backend communication error.', 'error');
+                } finally {
+                    chatSend.disabled = false;
+                    chatSend.innerText = 'Send';
+                    chatInput.focus();
+                }
+            });
+        }
+    });
+    </script>
+
+    <script>
+    // Theme toggle
+    document.addEventListener("DOMContentLoaded", () => {
+        const toggle = document.getElementById("theme-toggle");
+        if (!toggle) return;
+
+        toggle.addEventListener("click", () => {
+            const current = document.documentElement.getAttribute("data-theme") ||
+                (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+            const next = current === "light" ? "dark" : "light";
+            document.documentElement.setAttribute("data-theme", next);
+            localStorage.setItem("smart-house-theme", next);
+            toggle.setAttribute("aria-pressed", String(next === "light"));
+        });
+    });
+    </script>
+
+</body>
+</html>
