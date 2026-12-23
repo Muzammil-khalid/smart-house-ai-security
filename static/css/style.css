@@ -1,0 +1,549 @@
+/* ============================================================
+   Smart House Operations Center — Apple-style design system
+   Built on: response, materials/depth, spatial consistency,
+   size-specific typography, and full reduced-motion support.
+   ============================================================ */
+
+:root {
+  /* --- Palette (dark "operations" surface) --- */
+  --bg-0: #08090c;
+  --ink-0: #f5f6f8;
+  --ink-1: rgba(245, 246, 248, 0.62);
+  --ink-2: rgba(245, 246, 248, 0.38);
+
+  --accent: #6d8dff;
+  --accent-ink: #eef1ff;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --danger: #fb5a5a;
+
+  /* --- Materials: weight encodes hierarchy (§12) --- */
+  --material-heavy-bg: rgba(13, 15, 20, 0.72);
+  --material-heavy-blur: 24px;
+  --material-light-bg: rgba(255, 255, 255, 0.055);
+  --material-light-border: rgba(255, 255, 255, 0.09);
+  --material-edge: rgba(255, 255, 255, 0.14); /* bright top edge = light catching glass */
+
+  /* --- Spacing / radius scale --- */
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+  --space-1: 0.5rem;
+  --space-2: 0.875rem;
+  --space-3: 1.25rem;
+  --space-4: 1.75rem;
+
+  /* --- Motion: critically-damped default, mirrored easing (§4, §7) --- */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: ease-in-out;
+  --dur-instant: 100ms;
+  --dur-fast: 220ms;
+  --dur-base: 380ms;
+
+  /* --- Adaptive chrome (inputs, scrollbar) --- */
+  --input-bg: rgba(0, 0, 0, 0.28);
+  --input-bg-focus: rgba(0, 0, 0, 0.4);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.14);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.22);
+}
+
+* { box-sizing: border-box; }
+
+/* Light theme — same variable names, different values, applied via
+   html[data-theme="light"]. Everything downstream (materials, text,
+   status colors) just follows these, no separate light-mode rules
+   needed anywhere else. */
+html[data-theme="light"] {
+  --bg-0: #f4f5f7;
+  --ink-0: #14161c;
+  --ink-1: rgba(20, 22, 28, 0.64);
+  --ink-2: rgba(20, 22, 28, 0.42);
+
+  --accent-ink: #ffffff;
+  --ok: #059669;
+  --warn: #b45309;
+  --danger: #dc2626;
+
+  --material-heavy-bg: rgba(255, 255, 255, 0.72);
+  --material-light-bg: rgba(20, 22, 28, 0.035);
+  --material-light-border: rgba(20, 22, 28, 0.09);
+  --material-edge: rgba(20, 22, 28, 0.10);
+
+  --input-bg: rgba(20, 22, 28, 0.045);
+  --input-bg-focus: rgba(20, 22, 28, 0.075);
+  --scrollbar-thumb: rgba(20, 22, 28, 0.16);
+  --scrollbar-thumb-hover: rgba(20, 22, 28, 0.26);
+
+  color-scheme: light;
+}
+
+html { color-scheme: dark; }
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 600px at 12% -10%, rgba(109, 141, 255, 0.10), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(52, 211, 153, 0.06), transparent 55%),
+    var(--bg-0);
+  color: var(--ink-0);
+  font: 400 1rem/1.5 -apple-system, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+/* ==================== Typography (§15) ====================
+   Tracking is size-specific: negative on large display text,
+   slightly positive on small caps labels. Never one fixed value. */
+
+.eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.metric-value {
+  font-size: clamp(1.5rem, 2.2vw, 1.875rem);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.display-title {
+  font-size: clamp(1.15rem, 2vw, 1.375rem);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+.body-text {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--ink-1);
+}
+
+/* ==================== Header — heavy material (§12) ====================
+   Structural chrome: darker, more blur, content scrolls beneath it. */
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--material-heavy-bg);
+  backdrop-filter: blur(var(--material-heavy-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--material-heavy-blur)) saturate(160%);
+  border-bottom: 1px solid var(--material-edge);
+}
+
+.app-header__inner {
+  max-width: 84rem;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.brand { display: flex; align-items: center; gap: 0.6rem; }
+.brand__mark { font-size: 1.15rem; line-height: 1; }
+.brand__name {
+  font-weight: 650;
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+  color: var(--accent-ink);
+}
+
+/* Status pill: solid color layer, never flat gray over glass (§12 vibrancy) */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--ok);
+  border: 1px solid rgba(52, 211, 153, 0.22);
+}
+
+.status-pill__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* Theme toggle: same press-feedback pattern as .btn (§1 response) */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--material-light-border);
+  background: var(--material-light-bg);
+  color: var(--ink-1);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform var(--dur-instant) var(--ease-out),
+              background var(--dur-instant) var(--ease-out);
+}
+
+.theme-toggle:hover { background: var(--material-light-border); }
+
+.theme-toggle:active {
+  transform: scale(0.9);
+  transition-duration: 60ms;
+}
+
+/* ==================== Layout ==================== */
+
+.app-main {
+  max-width: 84rem;
+  margin: 0 auto;
+  padding: var(--space-4);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+@media (min-width: 1024px) {
+  .app-main { grid-template-columns: 2fr 1fr; align-items: start; }
+}
+
+.section-heading {
+  font-weight: 600;
+  font-size: 1rem;
+  letter-spacing: -0.005em;
+  color: var(--ink-0);
+  margin: 0 0 var(--space-2);
+}
+
+/* ==================== Surfaces — light material (§12) ====================
+   Interactive/informational content sits on a lighter glass layer
+   than the structural header, so the two never stack (legibility). */
+
+.surface {
+  position: relative;
+  background: var(--material-light-bg);
+  border: 1px solid var(--material-light-border);
+  border-radius: var(--radius-md);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  overflow: hidden;
+}
+
+.surface::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--material-edge), transparent);
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-2);
+}
+
+@media (min-width: 640px) {
+  .metrics-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+.metric-card {
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  /* entrance: content earns its place, arrives once, gently (no bounce) */
+  animation: rise var(--dur-base) var(--ease-out) backwards;
+}
+
+.metric-card:nth-child(1) { animation-delay: 0ms; }
+.metric-card:nth-child(2) { animation-delay: 40ms; }
+.metric-card:nth-child(3) { animation-delay: 80ms; }
+.metric-card:nth-child(4) { animation-delay: 120ms; }
+.metric-card:nth-child(5) { animation-delay: 160ms; }
+.metric-card:nth-child(6) { animation-delay: 200ms; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.metric-unit { font-size: 0.9375rem; font-weight: 500; color: var(--ink-2); }
+
+/* Status color states — color AND weight, never color alone */
+.state-ok     { color: var(--ok); }
+.state-warn   { color: var(--warn); }
+.state-danger { color: var(--danger); font-weight: 700; }
+
+/* Alert pulse: meaningful only, gentled under reduced motion (§14) */
+.alert-active { animation: alertPulse 1.4s var(--ease-in-out) infinite; }
+
+@keyframes alertPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/* Log strip */
+.log-strip {
+  padding: var(--space-3);
+  background: rgba(0, 0, 0, 0.35);
+  border-top: 1px solid var(--material-light-border);
+}
+
+.log-strip__label { margin: 0 0 0.35rem; }
+
+.log-strip__entry {
+  font-family: "SF Mono", "Fira Code", ui-monospace, "Courier New", monospace;
+  font-size: 0.8rem;
+  color: var(--ok);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: 0;
+}
+
+/* ==================== Camera preview panel ==================== */
+
+.camera-panel {
+  margin-top: var(--space-2);
+}
+
+.camera-panel__header {
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--material-light-border);
+}
+
+.camera-status {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.camera-status.state-ok { color: var(--ok); }
+.camera-status.state-danger { color: var(--danger); font-weight: 700; }
+
+.camera-panel__body {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#camera-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: none; /* shown via JS once a frame successfully loads */
+}
+
+.camera-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--space-3);
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.camera-placeholder code {
+  font-family: "SF Mono", "Fira Code", ui-monospace, "Courier New", monospace;
+  color: var(--ink-1);
+}
+
+/* ==================== Assistant panel ==================== */
+
+.assistant-panel { display: flex; flex-direction: column; height: 34rem; }
+
+.assistant-panel__header {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--material-light-border);
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.assistant-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(160deg, var(--accent), #4a63d6);
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.assistant-panel__title { font-weight: 650; font-size: 0.9375rem; color: var(--ink-0); }
+.assistant-panel__subtitle { font-size: 0.75rem; color: var(--ink-2); }
+
+#chat-box {
+  flex: 1;
+  padding: var(--space-3);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* Chat bubbles: symmetric spatial paths (§7) —
+   assistant messages arrive from the left, user messages from the
+   right, matching where each will sit at rest. */
+
+.bubble {
+  max-width: 82%;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  animation: bubble-in var(--dur-fast) var(--ease-out) backwards;
+}
+
+.bubble--assistant {
+  align-self: flex-start;
+  background: var(--material-light-bg);
+  border: 1px solid var(--material-light-border);
+  color: var(--ink-0);
+  border-bottom-left-radius: 4px;
+  transform-origin: bottom left;
+}
+
+.bubble--user {
+  align-self: flex-end;
+  background: linear-gradient(160deg, var(--accent), #4a63d6);
+  color: var(--accent-ink);
+  border-bottom-right-radius: 4px;
+  transform-origin: bottom right;
+  text-align: left;
+}
+
+.bubble--error {
+  align-self: flex-start;
+  background: rgba(251, 90, 90, 0.12);
+  border: 1px solid rgba(251, 90, 90, 0.28);
+  color: #ffb4b4;
+}
+
+@keyframes bubble-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.assistant-panel__form {
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--material-light-border);
+  display: flex;
+  gap: 0.5rem;
+}
+
+.chat-input {
+  flex: 1;
+  background: var(--input-bg);
+  color: var(--ink-0);
+  font-size: 0.875rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--material-light-border);
+  outline: none;
+  transition: border-color var(--dur-instant) var(--ease-out),
+              background var(--dur-instant) var(--ease-out);
+}
+
+.chat-input:focus {
+  border-color: var(--accent);
+  background: var(--input-bg-focus);
+}
+
+/* ==================== Buttons — response first (§1) ====================
+   Feedback lives on the press. transform scale is instant, never
+   waits for an animation to finish before it's redirectable. */
+
+.btn {
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 1.1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--accent-ink);
+  background: linear-gradient(160deg, var(--accent), #4a63d6);
+  cursor: pointer;
+  transition: transform var(--dur-instant) var(--ease-out),
+              opacity var(--dur-instant) var(--ease-out);
+}
+
+.btn:hover { opacity: 0.92; }
+
+.btn:active {
+  transform: scale(0.96);
+  transition-duration: 60ms;
+}
+
+.btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+
+/* ==================== Scrollbars ==================== */
+
+#chat-box::-webkit-scrollbar { width: 6px; }
+#chat-box::-webkit-scrollbar-track { background: transparent; }
+#chat-box::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 3px;
+}
+#chat-box::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
+
+/* ==================== Accessibility & reduced-* (§14) ==================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .metric-card, .bubble {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .alert-active { animation: none !important; opacity: 1 !important; }
+  .btn:active { transform: none; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .app-header, .surface {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: #14161c;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .surface, .app-header {
+    background: #0a0b0e;
+    border-color: rgba(255, 255, 255, 0.4);
+  }
+  .body-text { color: #ffffff; }
+}

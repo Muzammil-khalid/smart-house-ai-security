@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Operations Center</title>
+    <script>
+        // Runs before CSS paints, so there's no flash of the wrong theme
+        // on load. Falls back to the OS-level preference if the user
+        // hasn't picked one yet.
+        (function () {
+            var stored = localStorage.getItem('smart-house-theme');
+            var theme = stored || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="app-header__inner">
+            <div class="brand">
+                <span class="brand__name">Smart House Operations</span>
+            </div>
+            <div class="header-actions">
+                <span class="status-pill">
+                    <span class="status-pill__dot"></span>
+                    System Active
+                </span>
+                <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle light/dark theme">🌙</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="app-main">
+
+        <!-- Telemetry -->
+        <section aria-labelledby="telemetry-heading">
+            <h2 id="telemetry-heading" class="section-heading">Hardware Telemetry</h2>
+
+            <div class="surface" style="margin-bottom: var(--space-2);">
+                <div class="metrics-grid" style="padding: var(--space-3);">
+                    <div class="metric-card">
+                        <span class="eyebrow">Proximity</span>
+                        <p class="metric-value"><span id="val-distance">--</span> <span class="metric-unit">cm</span></p>
+                    </div>
+
+                    <div class="metric-card">
+                        <span class="eyebrow">Intruder Alert</span>
+                        <p id="val-intruder" class="metric-value state-ok">CLEAR</p>
+                        <span id="val-intruder-confirm" class="metric-unit" style="font-size: 0.75rem;"></span>
+                    </div>
+
+                    <div class="metric-card">
+                        <span class="eyebrow">Wire Loop</span>
+                        <p id="val-wire" class="metric-value state-ok">INTACT</p>
+                    </div>
+
+                    <div class="metric-card">
+                        <span class="eyebrow">Fire Status</span>
+                        <p id="val-fire" class="metric-value state-ok">SAFE</p>
+                    </div>
+
+                    <div class="metric-card">
+                        <span class="eyebrow">Weather</span>
+                        <p id="val-rain" class="metric-value state-ok">DRY</p>
+                        <span id="val-rain-analog" class="metric-unit" style="font-size: 0.75rem;"></span>
+                    </div>
+
+                    <div class="metric-card">
+                        <span class="eyebrow">Clothes Rack</span>
+                        <p id="val-servo" class="metric-value" style="color: var(--accent);">OUTSIDE</p>
+                    </div>
+                </div>
+
+                <div class="log-strip">
+                    <p class="eyebrow log-strip__label">System Log Entry</p>
+                    <p id="raw-log-entry" class="log-strip__entry">Connecting to bridge…</p>
+                </div>
+            </div>
+
+            <div class="surface camera-panel">
+                <div class="camera-panel__header">
+                    <span class="eyebrow">Live Camera Preview</span>
+                    <span id="camera-status" class="camera-status">connecting…</span>
+                </div>
+                <div class="camera-panel__body">
+                    <img id="camera-preview" alt="Live camera feed with detection boxes" />
+                    <p id="camera-placeholder" class="camera-placeholder">
+                        No camera feed yet — start <code>vision/yolo_detector.py</code> in its own terminal.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- LEO Assistant -->
+        <section class="surface assistant-panel" aria-labelledby="leo-heading">
+            <div class="assistant-panel__header">
+                <div class="assistant-avatar">🤖</div>
+                <div>
+                    <p id="leo-heading" class="assistant-panel__title">Assistant</p>
+                    <p class="assistant-panel__subtitle">Real-time house analytics & companion</p>
+                </div>
+            </div>
+
+            <div id="chat-box">
+                <div class="bubble bubble--assistant">
+                    Hello! I'm monitoring your smart house telemetry. How can I help you today?
+                </div>
+            </div>
+
+            <form id="chat-form" class="assistant-panel__form">
+                <input
+                    type="text"
+                    id="chat-input"
+                    class="chat-input"
+                    placeholder="Ask LEO about house status…"
+                    autocomplete="off"
+                >
+                <button type="submit" class="btn" id="chat-send">Send</button>
+            </form>
+        </section>
+
+    </main>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
